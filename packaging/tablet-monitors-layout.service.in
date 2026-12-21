@@ -1,5 +1,5 @@
 [Unit]
-Description=Auto-align Virtual Tablet Monitors (Left / Center / Right)
+Description=Auto-align Virtual Client Monitors around Host Display
 PartOf=graphical-session.target
 After=graphical-session.target
 

@@ -1,6 +1,6 @@
 # Arquitectura Técnica
 
-## Visión general
+## Visión general (Servidor ↔ Clientes)
 
 ```mermaid
 flowchart TD
@@ -10,8 +10,8 @@ flowchart TD
     Backend["SystemdSunshineBackend"]
     Files["Config & Units (~/.config/sunshine-<id>/ + ~/.config/systemd/user/)"]
     Systemd["systemd --user"]
-    KWin["KDE Plasma 6 / KWin (krfb-virtualmonitor + KWin ScreenCast + kscreen-doctor)"]
-    Clients["Moonlight Clients (Android 5.0+ / iOS / Desktop)"]
+    KWin["Servidor KDE Plasma 6 / KWin (krfb-virtualmonitor + KWin ScreenCast + kscreen-doctor)"]
+    Clients["Clientes Moonlight (Android, iOS, Linux, Windows, macOS, etc.)"]
 
     GUI --> Store
     GUI --> Backend
@@ -26,22 +26,22 @@ flowchart TD
 
 ---
 
-## Aislamiento multi-instancia de Sunshine
+## Aislamiento multi-instancia en el servidor
 
-Una instancia de Sunshine sirve una única salida de pantalla por sesión activa. Para soportar **N tablets independientes de forma simultánea**, `SystemdSunshineBackend` genera un entorno aislado por cada `MonitorProfile`:
+Una instancia de Sunshine sirve una única salida de pantalla por sesión activa. Para dar servicio a **N clientes independientes de forma simultánea**, `SystemdSunshineBackend` genera un entorno aislado por cada `MonitorProfile`:
 
-| Recurso | Instancia 1 (`id=tablet1`) | Instancia 2 (`id=tablet2`) | Regla general |
+| Recurso | Instancia 1 (`id=cliente1`) | Instancia 2 (`id=cliente2`) | Regla general |
 | --- | --- | --- | --- |
-| Monitor virtual | `Virtual-Tablet1` | `Virtual-Tablet2` | `Virtual-<virtual_name>` |
-| Unidad virtual | `virtual-monitor-tablet1.service` | `virtual-monitor-tablet2.service` | `virtual-monitor-<id>.service` |
-| Unidad Sunshine | `sunshine-tablet1.service` | `sunshine-tablet2.service` | `sunshine-<id>.service` |
-| Configuración | `~/.config/sunshine-tablet1/` | `~/.config/sunshine-tablet2/` | `~/.config/sunshine-<id>/` |
+| Salida virtual | `Virtual-Cliente1` | `Virtual-Cliente2` | `Virtual-<virtual_name>` |
+| Unidad virtual | `virtual-monitor-cliente1.service` | `virtual-monitor-cliente2.service` | `virtual-monitor-<id>.service` |
+| Unidad Sunshine | `sunshine-cliente1.service` | `sunshine-cliente2.service` | `sunshine-<id>.service` |
+| Configuración | `~/.config/sunshine-cliente1/` | `~/.config/sunshine-cliente2/` | `~/.config/sunshine-<id>/` |
 | Puerto base Sunshine | `47989` | `48089` | Saltos de `+100` (mín. separación `30`) |
 | Panel Web (HTTPS) | `47990` | `48090` | `sunshine_port + 1` |
 | Rango usado por Sunshine | `47984–48010` | `48084–48110` | `[port - 5, port + 21]` |
 | Puerto interno `krfb` | `5911` | `5912` | Secuencial desde `5911` con clave aleatoria de 20 chars |
 
-Al editar un perfil existente, `apply_profile()` reescribe únicamente `sunshine.conf`, `apps.json` y las unidades `.service`, **preservando siempre `credentials.json` y `sunshine_state.json`** para no perder ni la contraseña del panel web ni las tablets ya emparejadas.
+Al editar un perfil existente, `apply_profile()` reescribe únicamente `sunshine.conf`, `apps.json` y las unidades `.service`, **preservando siempre `credentials.json` y `sunshine_state.json`** para no perder ni la contraseña del panel web ni los clientes ya emparejados.
 
 ---
 
@@ -61,19 +61,19 @@ En Wayland bajo KWin, `krfb-virtualmonitor` crea salidas virtuales a nivel de co
 
 ## Motor de autoalineación (`kscreen-doctor`)
 
-Cuando varias unidades `virtual-monitor-*.service` arrancan en paralelo al iniciar sesión, KWin puede colocarlas en las mismas coordenadas (produciendo un efecto espejo entre pantallas virtuales).
+Cuando varias unidades `virtual-monitor-*.service` arrancan en paralelo al iniciar sesión en el servidor, KWin puede ubicarlas en las mismas coordenadas (produciendo un efecto espejo entre salidas virtuales).
 
 `SystemdSunshineBackend.compute_layout_positions()`:
-1. Parsea `kscreen-doctor -o` (limpiando secuencias ANSI) para detectar el monitor físico principal (primer monitor cuyo nombre no empieza por `Virtual-`) y los monitores virtuales activos junto con sus dimensiones lógicas.
-2. Distribuye los monitores `left`, `right`, `top` y `bottom` alrededor del monitor principal centrando vertical/horizontalmente cada grupo sin solapamiento.
+1. Parsea `kscreen-doctor -o` (limpiando secuencias ANSI) para detectar la pantalla física principal del servidor (primer monitor cuyo nombre no empieza por `Virtual-`) y las salidas virtuales activas con sus dimensiones lógicas.
+2. Distribuye las salidas `left`, `right`, `top` y `bottom` alrededor de la pantalla principal del servidor centrando vertical/horizontalmente cada grupo sin solapamiento.
 3. Normaliza el plano de coordenadas para garantizar `x >= 0` e `y >= 0`.
 4. Aplica todas las posiciones en una única invocación atómica de `kscreen-doctor`.
 
-Al iniciar sesión, `tablet-monitors-layout.service` ejecuta `tablets-monitors layout --wait`, esperando brevemente hasta que los monitores virtuales activos estén registrados en KWin antes de posicionarlos.
+Al iniciar sesión, `tablet-monitors-layout.service` ejecuta `tablets-monitors layout --wait`, esperando brevemente hasta que las salidas virtuales activas estén registradas en KWin antes de posicionarlas.
 
 ---
 
 ## Red y descubrimiento automático (mDNS + Dual Stack)
 
 - `address_family = both` en `sunshine.conf` habilita sockets dual-stack (`IPv4` + `IPv6`), imprescindible cuando Avahi anuncia `_nvstream._tcp` por IPv6 en redes con IPv6 habilitado.
-- Moonlight Android integra descubrimiento mDNS (`JmDNS`) y empareja por `uniqueid` persistido en `sunshine_state.json`, actualizando automáticamente la IP del servidor cuando cambia por DHCP en la LAN.
+- Los clientes Moonlight integran descubrimiento mDNS y emparejan por `uniqueid` persistido en `sunshine_state.json`, actualizando automáticamente la IP del servidor cuando cambia por DHCP en la LAN.

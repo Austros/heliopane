@@ -175,13 +175,12 @@ class MonitorStore:
                 except (ValueError, KeyError, TypeError):
                     pass
 
-            display_name = conf.get("sunshine_name", "").removeprefix("Fedora-").strip()
+            raw_name = conf.get("sunshine_name", "")
+            display_name = (
+                raw_name.removeprefix("Sunshine-").removeprefix("Fedora-").strip()
+            )
             if not display_name:
                 display_name = virtual_name
-            if display_name.lower() == "tablet1":
-                display_name = "Tablet 1"
-            elif display_name.lower() == "mitab":
-                display_name = "miTab New York"
 
             autostart = (wants_dir / vm_file.name).exists() or (
                 wants_dir / f"sunshine-{mon_id}.service"

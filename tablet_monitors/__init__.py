@@ -1,3 +1,3 @@
-"""Tablet Monitors Manager — KDE Plasma 6 virtual monitors + Sunshine."""
+"""Virtual Monitors Manager — KDE Plasma 6 virtual display server + multi-instance Sunshine."""
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

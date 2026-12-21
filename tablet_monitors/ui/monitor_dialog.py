@@ -57,9 +57,9 @@ class MonitorDialog(QDialog):
         basic_form = QFormLayout(basic_group)
 
         self.name_edit = QLineEdit()
-        self.name_edit.setPlaceholderText("Ej: Tablet Salón, iPad Mini, miTab...")
+        self.name_edit.setPlaceholderText("Ej: Cliente Izquierdo, Pantalla Auxiliar, Cliente 4:3...")
         self.name_edit.textChanged.connect(self._on_name_changed)
-        basic_form.addRow("Nombre visible:", self.name_edit)
+        basic_form.addRow("Nombre del cliente:", self.name_edit)
 
         self.preset_combo = QComboBox()
         for label, w, h in RESOLUTION_PRESETS:
@@ -90,10 +90,10 @@ class MonitorDialog(QDialog):
         self.position_combo = QComboBox()
         for code, label in POSITION_CHOICES:
             self.position_combo.addItem(label, code)
-        basic_form.addRow("Posición pantalla:", self.position_combo)
+        basic_form.addRow("Posición (respecto al servidor):", self.position_combo)
 
         self.legacy_cb = QCheckBox(
-            "Modo tablet antigua (solo H.264 — desactiva HEVC y AV1)"
+            "Modo cliente antiguo (solo H.264 — desactiva HEVC y AV1)"
         )
         basic_form.addRow("", self.legacy_cb)
 
@@ -112,7 +112,7 @@ class MonitorDialog(QDialog):
         adv_form = QFormLayout(adv_group)
 
         self.id_edit = QLineEdit()
-        self.id_edit.setPlaceholderText("ej: tablet3")
+        self.id_edit.setPlaceholderText("ej: cliente3")
         self.id_edit.textEdited.connect(self._mark_id_manual)
         if self.is_edit:
             self.id_edit.setEnabled(False)
@@ -122,12 +122,12 @@ class MonitorDialog(QDialog):
         adv_form.addRow("ID interno (slug):", self.id_edit)
 
         self.vname_edit = QLineEdit()
-        self.vname_edit.setPlaceholderText("ej: Tablet3 (creará Virtual-Tablet3)")
+        self.vname_edit.setPlaceholderText("ej: Cliente3 (creará Virtual-Cliente3)")
         self.vname_edit.textEdited.connect(self._mark_vname_manual)
         adv_form.addRow("Salida virtual KWin:", self.vname_edit)
 
         self.appname_edit = QLineEdit()
-        self.appname_edit.setPlaceholderText("Nombre que aparece en Moonlight")
+        self.appname_edit.setPlaceholderText("Nombre que aparece en el cliente Moonlight")
         self.appname_edit.textEdited.connect(self._mark_appname_manual)
         adv_form.addRow("Nombre en Moonlight:", self.appname_edit)
 
@@ -185,7 +185,7 @@ class MonitorDialog(QDialog):
         else:
             sun_port, vnc_port = allocate_next_ports(self.existing_profiles)
             next_num = len(self.existing_profiles) + 1
-            self.name_edit.setText(f"Tablet {next_num}")
+            self.name_edit.setText(f"Cliente {next_num}")
             self.width_spin.setValue(1920)
             self.height_spin.setValue(1080)
             self.scale_spin.setValue(1.0)

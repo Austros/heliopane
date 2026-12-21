@@ -1,1 +1,1 @@
-"""PySide6 UI package for Tablet Monitors Manager."""
+"""PySide6 UI package for Virtual Monitors Manager."""

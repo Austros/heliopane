@@ -508,8 +508,8 @@ class SystemdSunshineBackend:
             desktop_file.write_text(
                 "[Desktop Entry]\n"
                 "Type=Application\n"
-                "Name=Tablet Monitors Manager\n"
-                "Comment=Gestor de monitores virtuales y servidores Sunshine\n"
+                "Name=Virtual Monitors Manager\n"
+                "Comment=Gestor de monitores virtuales y servidor Sunshine para clientes Moonlight\n"
                 f"Exec={exec_path} --minimized\n"
                 "Icon=video-display\n"
                 "Terminal=false\n"

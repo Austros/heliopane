@@ -29,7 +29,7 @@ from .monitor_dialog import MonitorDialog
 
 
 class MainWindow(QMainWindow):
-    """Main window for Tablet Monitors Manager."""
+    """Main window for Virtual Monitors Manager."""
 
     def __init__(
         self,
@@ -45,7 +45,7 @@ class MainWindow(QMainWindow):
         self._cards: dict[str, MonitorCard] = {}
         self._local_ip = "127.0.0.1"
 
-        self.setWindowTitle("Tablet Monitors Manager")
+        self.setWindowTitle("Virtual Monitors Manager")
         self.setWindowIcon(QIcon.fromTheme("video-display"))
         self.resize(920, 620)
 
@@ -74,7 +74,7 @@ class MainWindow(QMainWindow):
 
         title_col = QVBoxLayout()
         title_col.setSpacing(2)
-        title = QLabel("Monitores Virtuales & Sunshine")
+        title = QLabel("Servidor de Monitores Virtuales & Sunshine")
         tfont = QFont()
         tfont.setPointSize(14)
         tfont.setBold(True)
@@ -119,7 +119,7 @@ class MainWindow(QMainWindow):
         self.kde_screen_btn = QPushButton("Pantallas KDE")
         self.kde_screen_btn.setIcon(QIcon.fromTheme("preferences-desktop-display"))
         self.kde_screen_btn.setToolTip(
-            "Abrir Preferencias de Pantalla de KDE para colocar tus tablets a izquierda/derecha"
+            "Abrir Preferencias de Pantalla de KDE para organizar el servidor y los clientes"
         )
         self.kde_screen_btn.clicked.connect(self._open_kde_displays)
 
@@ -154,7 +154,7 @@ class MainWindow(QMainWindow):
         self.cards_layout.addStretch(1)
 
         self.empty_label = QLabel(
-            "No hay monitores configurados.\nPulsa «Nuevo monitor» para crear tu primera pantalla virtual."
+            "No hay monitores virtuales configurados.\nPulsa «Nuevo monitor» para crear tu primera salida para un cliente."
         )
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_label.setStyleSheet("color: gray; padding: 40px; font-size: 11pt;")
@@ -209,7 +209,7 @@ class MainWindow(QMainWindow):
             return
 
         tray = QSystemTrayIcon(QIcon.fromTheme("video-display"), self)
-        tray.setToolTip("Tablet Monitors Manager")
+        tray.setToolTip("Virtual Monitors Manager")
         tray.activated.connect(self._on_tray_activated)
         self.tray_icon = tray
         self._rebuild_tray_menu()
@@ -348,7 +348,7 @@ class MainWindow(QMainWindow):
         if self.tray_icon is not None:
             total = len(self.store.profiles)
             self.tray_icon.setToolTip(
-                f"Tablet Monitors Manager ({running_count}/{total} activos)"
+                f"Virtual Monitors Manager ({running_count}/{total} activos)"
             )
 
     # --- Monitor CRUD & Service Actions ---
@@ -422,7 +422,7 @@ class MainWindow(QMainWindow):
         msg.setInformativeText(
             "Después podrás crear unas credenciales nuevas recargando el panel web."
         )
-        also_pairings = QCheckBox("Borrar también tablets emparejadas (sunshine_state.json)")
+        also_pairings = QCheckBox("Borrar también clientes emparejados (sunshine_state.json)")
         msg.setCheckBox(also_pairings)
         msg.setStandardButtons(
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel

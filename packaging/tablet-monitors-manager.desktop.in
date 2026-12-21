@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Tablet Monitors Manager
+Name=Virtual Monitors Manager
 GenericName=Gestor de Monitores Virtuales
-Comment=Gestiona monitores virtuales (krfb) y servidores Sunshine para tus tablets con Moonlight
+Comment=Gestiona salidas virtuales (krfb) y servidores Sunshine para clientes Moonlight
 Exec=@BIN_DIR@/tablet-monitors-manager
 Icon=video-display
 Terminal=false
 Categories=Utility;Settings;System;
-Keywords=sunshine;moonlight;tablet;monitor;virtual;pantalla;
+Keywords=sunshine;moonlight;servidor;cliente;monitor;virtual;pantalla;
 StartupNotify=true

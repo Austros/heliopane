@@ -35,6 +35,6 @@ sed "s|@BIN_DIR@|${BIN_DIR}|g" "${REPO_DIR}/packaging/tablet-monitors-layout.ser
 systemctl --user daemon-reload 2>/dev/null || true
 systemctl --user enable tablet-monitors-layout.service 2>/dev/null || true
 
-echo "✅ Tablet Monitors Manager instalado correctamente."
+echo "✅ Virtual Monitors Manager instalado correctamente."
 echo "   • GUI: ${BIN_DIR}/tablet-monitors-manager (o desde el menú de aplicaciones KDE)"
 echo "   • CLI: ${BIN_DIR}/tablets-monitors {start|stop|restart|layout|enable|disable|status}"

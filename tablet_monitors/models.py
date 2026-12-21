@@ -15,20 +15,21 @@ SUNSHINE_PORT_BLOCK_RADIUS = 30
 VNC_DEFAULT_PORT = 5911
 
 POSITION_CHOICES: list[tuple[str, str]] = [
-    ("left", "← Izquierda del portátil"),
-    ("right", "Derecha del portátil →"),
-    ("top", "↑ Arriba del portátil"),
-    ("bottom", "↓ Abajo del portátil"),
+    ("left", "← Izquierda del servidor"),
+    ("right", "Derecha del servidor →"),
+    ("top", "↑ Arriba del servidor"),
+    ("bottom", "↓ Abajo del servidor"),
     ("auto", "Automática (KDE)"),
 ]
 VALID_POSITIONS = {code for code, _ in POSITION_CHOICES}
 
 RESOLUTION_PRESETS: list[tuple[str, int, int]] = [
-    ("2048×1536 (4:3 miTab New York nativa)", 2048, 1536),
-    ("2000×1200 (16:10 Tablet moderna)", 2000, 1200),
+    ("2560×1440 (16:9 QHD)", 2560, 1440),
+    ("2048×1536 (4:3 Alta densidad)", 2048, 1536),
+    ("2000×1200 (5:3 / 2K compacto)", 2000, 1200),
     ("1920×1200 (16:10 WUXGA)", 1920, 1200),
     ("1920×1080 (16:9 Full HD)", 1920, 1080),
-    ("1440×1080 (4:3 Alta nitidez)", 1440, 1080),
+    ("1440×1080 (4:3 Full HD)", 1440, 1080),
     ("1280×960 (4:3 Ligero)", 1280, 960),
     ("1280×800 (16:10 HD)", 1280, 800),
     ("1024×768 (4:3 Muy ligero)", 1024, 768),
@@ -51,7 +52,7 @@ def slugify(text: str) -> str:
 def make_virtual_name(text: str) -> str:
     parts = re.findall(r"[A-Za-z0-9]+", text)
     joined = "".join(p[:1].upper() + p[1:] for p in parts)
-    return (joined or "Tablet")[:32]
+    return (joined or "Client")[:32]
 
 
 @dataclass
@@ -95,7 +96,7 @@ class MonitorProfile:
 
     @property
     def sunshine_name(self) -> str:
-        return f"Fedora-{self.virtual_name}"
+        return f"Sunshine-{self.virtual_name}"
 
     @property
     def vm_service_name(self) -> str:

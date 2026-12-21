@@ -95,7 +95,7 @@ class MonitorCard(QFrame):
 
         self.copy_btn = QPushButton("Copiar IP")
         self.copy_btn.setIcon(QIcon.fromTheme("edit-copy"))
-        self.copy_btn.setToolTip("Copiar dirección para añadir en Moonlight")
+        self.copy_btn.setToolTip("Copiar dirección del servidor para añadir en el cliente Moonlight")
         self.copy_btn.clicked.connect(
             lambda: self.copy_address_requested.emit(
                 self.profile.moonlight_address(self.local_ip)
@@ -206,14 +206,14 @@ class MonitorCard(QFrame):
         scale_str = f"{profile.scale:g}x"
         self.res_label.setText(f"🖥 {profile.width}×{profile.height} ({scale_str})")
         codec_txt = (
-            "Solo H.264 (Android antiguo)"
+            "Solo H.264 (cliente antiguo)"
             if profile.legacy_h264_only
             else "H.264 / Auto"
         )
         self.codec_label.setText(f"🎞 {codec_txt}")
         addr = profile.moonlight_address(local_ip)
         self.moonlight_label.setText(
-            f"📡 Moonlight: <b>{addr}</b>  ·  Web: :{profile.web_ui_port}"
+            f"📡 Cliente Moonlight: <b>{addr}</b>  ·  Web: :{profile.web_ui_port}"
         )
 
         # Status badge styling

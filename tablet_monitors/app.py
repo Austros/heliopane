@@ -26,7 +26,7 @@ def _notify_running_instance() -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Tablet Monitors Manager")
+    parser = argparse.ArgumentParser(description="Virtual Monitors Manager")
     parser.add_argument(
         "--minimized",
         action="store_true",
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     app = QApplication(sys.argv)
-    app.setApplicationName("Tablet Monitors Manager")
+    app.setApplicationName("Virtual Monitors Manager")
     app.setDesktopFileName("tablet-monitors-manager")
     app.setQuitOnLastWindowClosed(False)
 

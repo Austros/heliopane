@@ -38,8 +38,8 @@ class TestSystemdBackend(unittest.TestCase):
             root = Path(tmp)
             runner = FakeRunner(
                 active_map={
-                    "virtual-monitor-mitab.service": "active",
-                    "sunshine-mitab.service": "active",
+                    "virtual-monitor-client2.service": "active",
+                    "sunshine-client2.service": "active",
                 }
             )
             backend = SystemdSunshineBackend(
@@ -52,9 +52,9 @@ class TestSystemdBackend(unittest.TestCase):
                 run_cmd=runner,
             )
             profile = MonitorProfile(
-                id="mitab",
-                name="miTab New York",
-                virtual_name="MiTab",
+                id="client2",
+                name="Cliente 4:3",
+                virtual_name="Client2",
                 width=1280,
                 height=960,
                 scale=1.0,
@@ -65,7 +65,6 @@ class TestSystemdBackend(unittest.TestCase):
                 autostart=True,
             )
 
-            # Seed existing credentials & state before editing
             cfg_dir = profile.config_dir(root / "config")
             cfg_dir.mkdir(parents=True)
             (cfg_dir / "credentials.json").write_text('{"user":"keepme"}', encoding="utf-8")
@@ -73,17 +72,17 @@ class TestSystemdBackend(unittest.TestCase):
 
             backend.apply_profile(profile, restart_if_running=True)
 
-            # Credentials & pairings must be untouched
             self.assertEqual((cfg_dir / "credentials.json").read_text(encoding="utf-8"), '{"user":"keepme"}')
             self.assertEqual((cfg_dir / "sunshine_state.json").read_text(encoding="utf-8"), '{"paired":true}')
 
             conf = (cfg_dir / "sunshine.conf").read_text(encoding="utf-8")
             self.assertIn("port = 48089", conf)
-            self.assertIn("output_name = Virtual-MiTab", conf)
+            self.assertIn("address_family = both", conf)
+            self.assertIn("output_name = Virtual-Client2", conf)
             self.assertIn("hevc_mode = 1", conf)
             self.assertIn("av1_mode = 1", conf)
 
-            vm_unit = (root / "config" / "systemd" / "user" / "virtual-monitor-mitab.service").read_text(
+            vm_unit = (root / "config" / "systemd" / "user" / "virtual-monitor-client2.service").read_text(
                 encoding="utf-8"
             )
             self.assertIn("--resolution 1280x960", vm_unit)
@@ -91,16 +90,16 @@ class TestSystemdBackend(unittest.TestCase):
 
             self.assertIn(["systemctl", "--user", "daemon-reload"], runner.calls)
             self.assertIn(
-                ["systemctl", "--user", "enable", "virtual-monitor-mitab.service", "sunshine-mitab.service"],
+                ["systemctl", "--user", "enable", "virtual-monitor-client2.service", "sunshine-client2.service"],
                 runner.calls,
             )
-            self.assertIn(["systemctl", "--user", "restart", "sunshine-mitab.service"], runner.calls)
+            self.assertIn(["systemctl", "--user", "restart", "sunshine-client2.service"], runner.calls)
 
     def test_reset_credentials_and_delete_profile(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             runner = FakeRunner(
-                active_map={"sunshine-t3.service": "active"},
+                active_map={"sunshine-client3.service": "active"},
             )
             backend = SystemdSunshineBackend(
                 user_config_root=root / "config",
@@ -110,7 +109,7 @@ class TestSystemdBackend(unittest.TestCase):
                 run_cmd=runner,
             )
             profile = MonitorProfile(
-                id="t3", name="T3", virtual_name="T3", sunshine_port=48189, vnc_port=5913
+                id="client3", name="Cliente 3", virtual_name="Client3", sunshine_port=48189, vnc_port=5913
             )
             backend.apply_profile(profile, restart_if_running=False)
 
@@ -124,8 +123,8 @@ class TestSystemdBackend(unittest.TestCase):
 
             backend.delete_profile(profile)
             self.assertFalse(cfg_dir.exists())
-            self.assertFalse((root / "config" / "systemd" / "user" / "sunshine-t3.service").exists())
-            self.assertFalse((root / "config" / "systemd" / "user" / "virtual-monitor-t3.service").exists())
+            self.assertFalse((root / "config" / "systemd" / "user" / "sunshine-client3.service").exists())
+            self.assertFalse((root / "config" / "systemd" / "user" / "virtual-monitor-client3.service").exists())
 
     def test_local_ip_and_app_autostart(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -146,9 +145,9 @@ class TestSystemdBackend(unittest.TestCase):
     def test_layout_computation_left_center_right(self) -> None:
         backend = SystemdSunshineBackend(run_cmd=FakeRunner())
         raw = (
-            "\x1b[01;32mOutput: \x1b[0;0m1 Virtual-Tablet2 uuid\n"
+            "\x1b[01;32mOutput: \x1b[0;0m1 Virtual-Client2 uuid\n"
             "\tGeometry: 1600,0 2048x1536\n"
-            "\x1b[01;32mOutput: \x1b[0;0m2 Virtual-Lenovo uuid\n"
+            "\x1b[01;32mOutput: \x1b[0;0m2 Virtual-Client1 uuid\n"
             "\tGeometry: 1600,0 2000x1200\n"
             "\x1b[01;32mOutput: \x1b[0;0m3 eDP-1 uuid\n"
             "\tGeometry: 0,0 1600x1067\n"
@@ -157,22 +156,21 @@ class TestSystemdBackend(unittest.TestCase):
         self.assertEqual(
             connected,
             {
-                "Virtual-Tablet2": (2048, 1536),
-                "Virtual-Lenovo": (2000, 1200),
+                "Virtual-Client2": (2048, 1536),
+                "Virtual-Client1": (2000, 1200),
                 "eDP-1": (1600, 1067),
             },
         )
         p_left = MonitorProfile(
-            id="tablet1", name="Lenovo", virtual_name="Lenovo", width=2000, height=1200, position="left"
+            id="client1", name="Cliente Izquierdo", virtual_name="Client1", width=2000, height=1200, position="left"
         )
         p_right = MonitorProfile(
-            id="tablet2", name="miTab", virtual_name="Tablet2", width=2048, height=1536, position="right"
+            id="client2", name="Cliente Derecho", virtual_name="Client2", width=2048, height=1536, position="right"
         )
         positions = backend.compute_layout_positions(connected, [p_left, p_right])
-        self.assertEqual(positions["Virtual-Lenovo"][0], 0)
+        self.assertEqual(positions["Virtual-Client1"][0], 0)
         self.assertEqual(positions["eDP-1"][0], 2000)
-        self.assertEqual(positions["Virtual-Tablet2"][0], 3600)
-        # Ensure non-negative normalized coordinates
+        self.assertEqual(positions["Virtual-Client2"][0], 3600)
         self.assertTrue(all(x >= 0 and y >= 0 for x, y in positions.values()))
 
 
