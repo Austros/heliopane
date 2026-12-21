@@ -3,14 +3,14 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tablet-monitors-manager"
-version = "1.1.0"
-description = "Native KDE Plasma 6 (Qt6/PySide6) virtual display server manager powered by krfb-virtualmonitor and multi-instance Sunshine for Moonlight clients"
+name = "heliopane"
+version = "1.2.0"
+description = "HelioPane — Native KDE Plasma 6 (Qt6/PySide6) virtual display server manager powered by krfb-virtualmonitor and multi-instance Sunshine for Moonlight clients"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 authors = [{ name = "Austros" }]
-keywords = ["kde", "plasma", "wayland", "sunshine", "moonlight", "virtual-monitor", "remote-display", "server", "client", "pyside6"]
+keywords = ["heliopane", "kde", "plasma", "wayland", "sunshine", "moonlight", "virtual-monitor", "remote-display", "multi-monitor", "pyside6"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: X11 Applications :: Qt",
@@ -26,8 +26,8 @@ dependencies = [
 ]
 
 [project.scripts]
-tablet-monitors-manager = "tablet_monitors.app:main"
-tablets-monitors = "tablet_monitors.cli:main"
+heliopane = "heliopane.app:main"
+heliopane-ctl = "heliopane.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["tablet_monitors*"]
+include = ["heliopane*"]

@@ -29,7 +29,7 @@ from .monitor_dialog import MonitorDialog
 
 
 class MainWindow(QMainWindow):
-    """Main window for Virtual Monitors Manager."""
+    """Main window for HelioPane."""
 
     def __init__(
         self,
@@ -40,12 +40,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.store = store
         self.backend = backend
-        self.exec_path = exec_path or str(Path.home() / ".local" / "bin" / "tablet-monitors-manager")
+        self.exec_path = exec_path or str(Path.home() / ".local" / "bin" / "heliopane")
         self._force_quit = False
         self._cards: dict[str, MonitorCard] = {}
         self._local_ip = "127.0.0.1"
 
-        self.setWindowTitle("Virtual Monitors Manager")
+        self.setWindowTitle("HelioPane")
         self.setWindowIcon(QIcon.fromTheme("video-display"))
         self.resize(920, 620)
 
@@ -74,7 +74,7 @@ class MainWindow(QMainWindow):
 
         title_col = QVBoxLayout()
         title_col.setSpacing(2)
-        title = QLabel("Servidor de Monitores Virtuales & Sunshine")
+        title = QLabel("HelioPane — Servidor de Monitores Virtuales")
         tfont = QFont()
         tfont.setPointSize(14)
         tfont.setBold(True)
@@ -209,7 +209,7 @@ class MainWindow(QMainWindow):
             return
 
         tray = QSystemTrayIcon(QIcon.fromTheme("video-display"), self)
-        tray.setToolTip("Virtual Monitors Manager")
+        tray.setToolTip("HelioPane")
         tray.activated.connect(self._on_tray_activated)
         self.tray_icon = tray
         self._rebuild_tray_menu()
@@ -348,7 +348,7 @@ class MainWindow(QMainWindow):
         if self.tray_icon is not None:
             total = len(self.store.profiles)
             self.tray_icon.setToolTip(
-                f"Virtual Monitors Manager ({running_count}/{total} activos)"
+                f"HelioPane ({running_count}/{total} activos)"
             )
 
     # --- Monitor CRUD & Service Actions ---

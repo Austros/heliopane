@@ -10,7 +10,7 @@ from .store import MonitorStore
 from .systemd_backend import SystemdSunshineBackend
 from .ui.main_window import MainWindow
 
-IPC_SERVER_NAME = "tablet-monitors-manager-ipc"
+IPC_SERVER_NAME = "heliopane-ipc"
 
 
 def _notify_running_instance() -> bool:
@@ -26,7 +26,7 @@ def _notify_running_instance() -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Virtual Monitors Manager")
+    parser = argparse.ArgumentParser(description="HelioPane")
     parser.add_argument(
         "--minimized",
         action="store_true",
@@ -35,8 +35,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     app = QApplication(sys.argv)
-    app.setApplicationName("Virtual Monitors Manager")
-    app.setDesktopFileName("tablet-monitors-manager")
+    app.setApplicationName("HelioPane")
+    app.setDesktopFileName("heliopane")
     app.setQuitOnLastWindowClosed(False)
 
     if _notify_running_instance():

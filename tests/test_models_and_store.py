@@ -1,17 +1,18 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from tablet_monitors.models import (
+from heliopane.models import (
     MonitorProfile,
     allocate_next_ports,
     make_virtual_name,
     slugify,
     validate_profile,
 )
-from tablet_monitors.store import MonitorStore
+from heliopane.store import MonitorStore
 
 
 class TestModelsAndStore(unittest.TestCase):
@@ -99,7 +100,7 @@ class TestModelsAndStore(unittest.TestCase):
             )
 
             store = MonitorStore(
-                store_dir=root / "tablet-monitors-manager",
+                store_dir=root / "heliopane",
                 systemd_dir=systemd_dir,
                 user_config_root=root,
             )
@@ -118,12 +119,44 @@ class TestModelsAndStore(unittest.TestCase):
             self.assertTrue(store.store_file.exists())
 
             store2 = MonitorStore(
-                store_dir=root / "tablet-monitors-manager",
+                store_dir=root / "heliopane",
                 systemd_dir=systemd_dir,
                 user_config_root=root,
             )
             reloaded = store2.load()
             self.assertEqual([p.id for p in reloaded], ["client1", "client2"])
+
+    def test_migrates_legacy_store_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legacy_dir = root / "tablet-monitors-manager"
+            legacy_dir.mkdir(parents=True)
+            (legacy_dir / "monitors.json").write_text(
+                json.dumps(
+                    {
+                        "version": 1,
+                        "settings": {"minimize_to_tray": False, "app_autostart": True},
+                        "monitors": [
+                            {
+                                "id": "client1",
+                                "name": "Cliente Migrado",
+                                "virtual_name": "Client1",
+                                "width": 1920,
+                                "height": 1080,
+                                "position": "left",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            store = MonitorStore(user_config_root=root)
+            loaded = store.load()
+            self.assertEqual(len(loaded), 1)
+            self.assertEqual(loaded[0].name, "Cliente Migrado")
+            self.assertEqual(loaded[0].position, "left")
+            self.assertFalse(store.settings.minimize_to_tray)
+            self.assertTrue((root / "heliopane" / "monitors.json").exists())
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not profiles:
         print(
-            "No hay monitores configurados. Abre 'tablet-monitors-manager' para añadir uno."
+            "No hay monitores configurados. Abre 'heliopane' para añadir uno."
         )
         return 0
 
@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"Moonlight: {p.moonlight_address(ip)} | Web: {p.web_ui_url}"
             )
     else:
-        print("Uso: tablets-monitors {start|stop|restart|layout|enable|disable|status}")
+        print("Uso: heliopane-ctl {start|stop|restart|layout|enable|disable|status}")
         return 1
     return 0
 

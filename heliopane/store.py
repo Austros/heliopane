@@ -61,7 +61,10 @@ class MonitorStore:
         user_config_root: Path | None = None,
     ) -> None:
         self.user_config_root = user_config_root or (Path.home() / ".config")
-        self.store_dir = store_dir or (self.user_config_root / "tablet-monitors-manager")
+        self.store_dir = store_dir or (self.user_config_root / "heliopane")
+        self.legacy_store_file = (
+            self.user_config_root / "tablet-monitors-manager" / "monitors.json"
+        )
         self.systemd_dir = systemd_dir or (self.user_config_root / "systemd" / "user")
         self.store_file = self.store_dir / "monitors.json"
         self.profiles: list[MonitorProfile] = []
@@ -69,6 +72,14 @@ class MonitorStore:
 
     def load(self) -> list[MonitorProfile]:
         if not self.store_file.exists():
+            if self.legacy_store_file.exists():
+                raw = json.loads(self.legacy_store_file.read_text(encoding="utf-8"))
+                self.settings = AppSettings.from_dict(raw.get("settings"))
+                self.profiles = [
+                    MonitorProfile.from_dict(item) for item in raw.get("monitors", [])
+                ]
+                self.save()
+                return list(self.profiles)
             self.profiles = self.bootstrap_from_existing()
             self.settings = AppSettings()
             if self.profiles:

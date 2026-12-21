@@ -1,12 +1,12 @@
-# Arquitectura Técnica
+# Arquitectura Técnica — HelioPane
 
 ## Visión general (Servidor ↔ Clientes)
 
 ```mermaid
 flowchart TD
-    GUI["PySide6 GUI (MainWindow, MonitorCard, Dialogs, SystemTray)"]
-    CLI["CLI (tablets-monitors)"]
-    Store["MonitorStore (~/.config/tablet-monitors-manager/monitors.json)"]
+    GUI["HelioPane GUI (PySide6: MainWindow, MonitorCard, Dialogs, SystemTray)"]
+    CLI["CLI (heliopane-ctl)"]
+    Store["MonitorStore (~/.config/heliopane/monitors.json)"]
     Backend["SystemdSunshineBackend"]
     Files["Config & Units (~/.config/sunshine-<id>/ + ~/.config/systemd/user/)"]
     Systemd["systemd --user"]
@@ -69,7 +69,7 @@ Cuando varias unidades `virtual-monitor-*.service` arrancan en paralelo al inici
 3. Normaliza el plano de coordenadas para garantizar `x >= 0` e `y >= 0`.
 4. Aplica todas las posiciones en una única invocación atómica de `kscreen-doctor`.
 
-Al iniciar sesión, `tablet-monitors-layout.service` ejecuta `tablets-monitors layout --wait`, esperando brevemente hasta que las salidas virtuales activas estén registradas en KWin antes de posicionarlas.
+Al iniciar sesión, `heliopane-layout.service` ejecuta `heliopane-ctl layout --wait`, esperando brevemente hasta que las salidas virtuales activas estén registradas en KWin antes de posicionarlas.
 
 ---
 

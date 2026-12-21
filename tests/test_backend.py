@@ -5,8 +5,8 @@ import subprocess
 import tempfile
 import unittest
 
-from tablet_monitors.models import MonitorProfile
-from tablet_monitors.systemd_backend import SystemdSunshineBackend
+from heliopane.models import MonitorProfile
+from heliopane.systemd_backend import SystemdSunshineBackend
 
 
 class FakeRunner:
@@ -135,11 +135,11 @@ class TestSystemdBackend(unittest.TestCase):
                 run_cmd=runner,
             )
             self.assertEqual(backend.get_local_ips(), ["192.168.1.50"])
-            backend.set_app_autostart(True, "/usr/local/bin/tablet-monitors-manager")
-            desktop = root / "autostart" / "tablet-monitors-manager.desktop"
+            backend.set_app_autostart(True, "/usr/local/bin/heliopane")
+            desktop = root / "autostart" / "heliopane.desktop"
             self.assertTrue(desktop.exists())
             self.assertIn("--minimized", desktop.read_text(encoding="utf-8"))
-            backend.set_app_autostart(False, "/usr/local/bin/tablet-monitors-manager")
+            backend.set_app_autostart(False, "/usr/local/bin/heliopane")
             self.assertFalse(desktop.exists())
 
     def test_layout_computation_left_center_right(self) -> None:

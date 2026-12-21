@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Virtual Monitors Manager
+Name=HelioPane
 GenericName=Gestor de Monitores Virtuales
 Comment=Gestiona salidas virtuales (krfb) y servidores Sunshine para clientes Moonlight
-Exec=@BIN_DIR@/tablet-monitors-manager
+Exec=@BIN_DIR@/heliopane
 Icon=video-display
 Terminal=false
 Categories=Utility;Settings;System;
-Keywords=sunshine;moonlight;servidor;cliente;monitor;virtual;pantalla;
+Keywords=heliopane;sunshine;moonlight;servidor;cliente;monitor;virtual;pantalla;
 StartupNotify=true

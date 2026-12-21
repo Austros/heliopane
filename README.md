@@ -1,18 +1,18 @@
-# Virtual Monitors Manager (`tablet-monitors-manager`)
+# HelioPane
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Qt6](https://img.shields.io/badge/UI-PySide6%20%2F%20Qt6-41CD52?logo=qt&logoColor=white)
 ![KDE Plasma](https://img.shields.io/badge/Server-KDE%20Plasma%206%20Wayland-1D99F3?logo=kde&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
-Aplicación nativa para **KDE Plasma 6 (Wayland)** que convierte un equipo Linux (**servidor**) en un host multimonitor virtual para conectar múltiples dispositivos (**clientes**: tablets, móviles, portátiles secundarios, mini-PCs, TVs, consolas portátiles o hardware antiguo desde **Android 5.0 / Lollipop**) como **pantallas extendidas independientes y de baja latencia**.
+**HelioPane** es una aplicación nativa para **KDE Plasma 6 (Wayland)** que convierte un equipo Linux (**servidor**) en un gestor de pantallas virtuales independientes para conectar múltiples dispositivos (**clientes**: tablets, móviles, portátiles secundarios, mini-PCs, TVs, consolas portátiles o hardware antiguo desde **Android 5.0**) como **monitores extendidos de baja latencia**.
 
-Combina:
-- **`krfb-virtualmonitor`** en el servidor (salidas virtuales nativas en KWin sin necesidad de *dummy plugs* HDMI).
+Orquesta de forma automática:
+- **`krfb-virtualmonitor`** en el servidor (salidas virtuales nativas en KWin sin *dummy plugs* HDMI).
 - **Múltiples instancias aisladas de [Sunshine](https://github.com/LizardByte/Sunshine)** con captura nativa **`KWin ScreenCast`** (sin diálogos emergentes de permisos).
 - **[Moonlight](https://moonlight-stream.org/)** en cada cliente, con descubrimiento mDNS dual-stack (IPv4 + IPv6) y modo solo H.264 para clientes antiguos.
 
-![Vista principal de Virtual Monitors Manager](docs/preview.png)
+![Vista principal de HelioPane](docs/preview.png)
 
 ---
 
@@ -24,10 +24,10 @@ Combina:
 - **Compatibilidad con clientes antiguos:** interruptor *Modo cliente antiguo (solo H.264)* que desactiva HEVC y AV1 (`hevc_mode = 1`, `av1_mode = 1`), ideal para dispositivos con decodificadores legacy (p. ej. Android 5.0+).
 - **Control total desde GUI o bandeja del sistema:**
   - Activar, detener y reiniciar monitores de forma individual o global.
-  - Configurar arranque automático con la sesión (`systemctl --user enable/disable`) por monitor y para la propia app minimizada en bandeja.
+  - Configurar arranque automático con la sesión (`systemctl --user enable/disable`) por monitor y para el propio HelioPane minimizado en bandeja.
   - Abrir el Panel Web de cada instancia de Sunshine (`https://localhost:<puerto_web>`), copiar la dirección del servidor para el cliente y **resetear la contraseña web** sin perder clientes emparejados.
   - Visor integrado de logs (`sunshine.log` + `journalctl`) y acceso directo a **Pantallas KDE** (`kcmshell6 kcm_kscreen`).
-- **CLI dinámico incluido (`tablets-monitors`):** gestiona todas las salidas virtuales y servicios desde terminal o scripts.
+- **CLI dinámico incluido (`heliopane-ctl`):** gestiona todas las salidas virtuales y servicios desde terminal o scripts.
 
 ---
 
@@ -50,7 +50,7 @@ En **Fedora KDE Plasma 6** (o distribuciones equivalentes con KDE Plasma 6 Wayla
      chmod +x Sunshine_*_x86_64.AppImage
      ./Sunshine_*_x86_64.AppImage --appimage-extract
      ```
-     La aplicación detecta automáticamente `~/.local/share/sunshine/squashfs-root/AppRun` o `/usr/bin/sunshine` si instalaste el paquete del sistema.
+     HelioPane detecta automáticamente `~/.local/share/sunshine/squashfs-root/AppRun` o `/usr/bin/sunshine` si instalaste el paquete del sistema.
    - **Opción B — Paquete del sistema:** instala Sunshine desde COPR (`lizardbyte/stable` o `lizardbyte/beta` en Fedora) o AUR en Arch.
 
 3. **Firewall del servidor:** permite los rangos de puertos TCP/UDP usados por Sunshine (en Fedora Workstation/KDE la zona `FedoraWorkstation` ya abre `1025-65535/tcp` y `1025-65535/udp` por defecto).
@@ -60,32 +60,32 @@ En **Fedora KDE Plasma 6** (o distribuciones equivalentes con KDE Plasma 6 Wayla
 ## Instalación en el servidor
 
 ```bash
-git clone https://github.com/Austros/tablet-monitors-manager.git
-cd tablet-monitors-manager
+git clone https://github.com/Austros/heliopane.git
+cd heliopane
 ./install.sh
 ```
 
 El instalador configura todo a nivel de usuario (**sin `sudo`**):
-- `~/.local/bin/tablet-monitors-manager` — lanzador de la interfaz gráfica.
-- `~/.local/bin/tablets-monitors` — herramienta CLI dinámica.
-- `~/.local/share/applications/tablet-monitors-manager.desktop` — acceso directo en el menú de aplicaciones de KDE (**Virtual Monitors Manager**).
-- `~/.config/systemd/user/tablet-monitors-layout.service` — servicio *oneshot* que alinea automáticamente las salidas virtuales alrededor del servidor al iniciar sesión.
+- `~/.local/bin/heliopane` — lanzador de la interfaz gráfica.
+- `~/.local/bin/heliopane-ctl` — herramienta CLI dinámica.
+- `~/.local/share/applications/heliopane.desktop` — acceso directo en el menú de aplicaciones de KDE (**HelioPane**).
+- `~/.config/systemd/user/heliopane-layout.service` — servicio *oneshot* que alinea automáticamente las salidas virtuales alrededor del servidor al iniciar sesión.
 
-Al abrir la app por primera vez, si ya existían unidades `virtual-monitor-*.service` y `~/.config/sunshine-*/sunshine.conf`, los **importa automáticamente** conservando credenciales y clientes emparejados.
+Al abrir HelioPane por primera vez, si ya existían unidades `virtual-monitor-*.service` y `~/.config/sunshine-*/sunshine.conf`, los **importa automáticamente** conservando credenciales y clientes emparejados.
 
 ### Desinstalación
 
 ```bash
 ./uninstall.sh
 ```
-*(Conserva intactos tus perfiles en `~/.config/tablet-monitors-manager/` y tus configuraciones de Sunshine por seguridad).*
+*(Conserva intactos tus perfiles en `~/.config/heliopane/` y tus configuraciones de Sunshine por seguridad).*
 
 ---
 
 ## Uso rápido
 
 ### 1. En el servidor
-1. Abre **Virtual Monitors Manager** desde el menú de aplicaciones de KDE o ejecuta `tablet-monitors-manager`.
+1. Abre **HelioPane** desde el menú de aplicaciones de KDE o ejecuta `heliopane`.
 2. Pulsa **Nuevo monitor**, elige resolución, posición respecto al servidor (`← Izquierda`, `Derecha →`, etc.) y marca *Modo cliente antiguo* si el dispositivo cliente solo decodifica H.264.
 3. Pulsa **Panel Web** en cada tarjeta (acepta el certificado autofirmado) para crear usuario y contraseña de esa instancia de Sunshine.
 
@@ -102,13 +102,13 @@ Al abrir la app por primera vez, si ya existían unidades `virtual-monitor-*.ser
 ## Uso por terminal (CLI)
 
 ```bash
-tablets-monitors status          # Ver estado en vivo, hostname mDNS, IP y puertos
-tablets-monitors start           # Iniciar todas las salidas virtuales y alinear pantallas
-tablets-monitors stop            # Detener todas las salidas virtuales y Sunshine
-tablets-monitors restart         # Reiniciar servicios y realinear pantallas
-tablets-monitors layout          # Reaplicar la alineación guardada (kscreen-doctor)
-tablets-monitors enable          # Activar autostart en todos e iniciar
-tablets-monitors disable         # Desactivar autostart en todos y detener
+heliopane-ctl status          # Ver estado en vivo, hostname mDNS, IP y puertos
+heliopane-ctl start           # Iniciar todas las salidas virtuales y alinear pantallas
+heliopane-ctl stop            # Detener todas las salidas virtuales y Sunshine
+heliopane-ctl restart         # Reiniciar servicios y realinear pantallas
+heliopane-ctl layout          # Reaplicar la alineación guardada (kscreen-doctor)
+heliopane-ctl enable          # Activar autostart en todos e iniciar
+heliopane-ctl disable         # Desactivar autostart en todos y detener
 ```
 
 ---
@@ -116,12 +116,12 @@ tablets-monitors disable         # Desactivar autostart en todos y detener
 ## Estructura del proyecto
 
 ```text
-tablet-monitors-manager/
-├── tablet_monitors/
+heliopane/
+├── heliopane/
 │   ├── app.py                # Punto de entrada Qt6 + instancia única (QLocalServer)
-│   ├── cli.py                # Interfaz de línea de comandos (tablets-monitors)
+│   ├── cli.py                # Interfaz de línea de comandos (heliopane-ctl)
 │   ├── models.py             # MonitorProfile, validación y asignación de puertos
-│   ├── store.py              # Persistencia JSON + importador automático inicial
+│   ├── store.py              # Persistencia JSON + migración/importador automático
 │   ├── systemd_backend.py    # Generación de configs/units, systemd y layout KScreen
 │   └── ui/
 │       ├── main_window.py    # Ventana principal + QSystemTrayIcon + polling 3s
@@ -153,7 +153,7 @@ python3 -m unittest discover -s tests -v
 - **Aceleración por hardware Intel VA-API en Fedora:** el paquete libre `libva-intel-media-driver` de Fedora no incluye perfiles H.264 por hardware (Sunshine usará `libx264` automáticamente). Con RPM Fusion nonfree puedes activar VA-API por GPU:
   ```bash
   sudo dnf swap libva-intel-media-driver intel-media-driver --allowerasing
-  tablets-monitors restart
+  heliopane-ctl restart
   ```
 - **Olvidaste la contraseña del Panel Web:** pulsa **Reset clave** en la tarjeta correspondiente y recarga la pestaña del panel web.
 
@@ -162,3 +162,4 @@ python3 -m unittest discover -s tests -v
 ## Licencia
 
 Distribuido bajo licencia [MIT](LICENSE).
+*HelioPane es un proyecto independiente y no está afiliado oficialmente a Sunshine, Moonlight ni KDE.*

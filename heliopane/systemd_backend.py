@@ -502,13 +502,16 @@ class SystemdSunshineBackend:
             return False
 
     def set_app_autostart(self, enabled: bool, exec_path: str) -> None:
-        desktop_file = self.autostart_dir / "tablet-monitors-manager.desktop"
+        desktop_file = self.autostart_dir / "heliopane.desktop"
+        legacy_file = self.autostart_dir / "tablet-monitors-manager.desktop"
+        if legacy_file.exists():
+            legacy_file.unlink()
         if enabled:
             self.autostart_dir.mkdir(parents=True, exist_ok=True)
             desktop_file.write_text(
                 "[Desktop Entry]\n"
                 "Type=Application\n"
-                "Name=Virtual Monitors Manager\n"
+                "Name=HelioPane\n"
                 "Comment=Gestor de monitores virtuales y servidor Sunshine para clientes Moonlight\n"
                 f"Exec={exec_path} --minimized\n"
                 "Icon=video-display\n"
