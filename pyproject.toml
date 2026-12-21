@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tablet-monitors-manager"
+version = "1.0.0"
+description = "Native KDE Plasma 6 (Qt6/PySide6) manager for virtual tablet monitors via krfb-virtualmonitor and multi-instance Sunshine + Moonlight"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [{ name = "Austros" }]
+keywords = ["kde", "plasma", "wayland", "sunshine", "moonlight", "virtual-monitor", "tablet", "pyside6"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Systems Administration",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "PySide6>=6.6",
+]
+
+[project.scripts]
+tablet-monitors-manager = "tablet_monitors.app:main"
+tablets-monitors = "tablet_monitors.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tablet_monitors*"]
