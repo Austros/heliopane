@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes de **HelioPane** se documentan en este archivo.
 
+## [1.3.0] - 2026-12-21
+
+### Añadido
+- Detección automática de GPU y encoder en `SystemdSunshineBackend.resolve_gpu_encoder()` para servidores con **NVIDIA (`nvenc`)**, **Intel (`vaapi` + `iHD`)**, **AMD (`vaapi` Mesa)** o respaldo por **CPU (`software`)**.
+- Selector opcional de **Encoder de vídeo** (`Automático`, `NVIDIA NVENC`, `VA-API`, `Software`) por perfil en el diálogo de monitor y persistencia en `monitors.json`.
+- Indicador de GPU/encoder detectado y efectivo por monitor en `heliopane-ctl status`.
+- Documentación detallada de aceleración por hardware NVIDIA / Intel / AMD en `README.md` y `docs/architecture.md`.
+
+### Corregido
+- Evita forzar `encoder = vaapi` y `LIBVA_DRIVER_NAME=iHD` en sistemas con GPU NVIDIA o AMD (incluso si `iHD_drv_video.so` está instalado en `/usr/lib64/dri`).
+
 ## [1.2.0] - 2026-12-21
 
 ### Cambiado

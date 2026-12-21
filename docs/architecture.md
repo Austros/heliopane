@@ -59,6 +59,21 @@ En Wayland bajo KWin, `krfb-virtualmonitor` crea salidas virtuales a nivel de co
 
 ---
 
+## Detección automática de GPU y encoder (`NVENC` / `VA-API` / `Software`)
+
+`SystemdSunshineBackend.resolve_gpu_encoder()` inspecciona `/dev/nvidiactl` y los nodos DRM `/sys/class/drm/renderD*/device/vendor` (`0x10de` NVIDIA, `0x8086` Intel, `0x1002` AMD) para generar la configuración óptima sin intervención manual:
+
+| Escenario detectado (`encoder = "auto"`) | `encoder` en `sunshine.conf` | `adapter_name` | Variables `LIBVA_*` en la unidad `systemd` |
+| --- | --- | --- | --- |
+| **NVIDIA** (puro o híbrido con `/dev/nvidiactl`) | `nvenc` | *(omitido — CUDA selecciona la GPU)* | *(ninguna)* |
+| **Intel** (`0x8086`, sin NVIDIA) | `vaapi` | `/dev/dri/<renderD*>` de Intel | `LIBVA_DRIVER_NAME=iHD` si existe `iHD_drv_video.so` |
+| **AMD** (`0x1002`, sin NVIDIA) | `vaapi` | `/dev/dri/<renderD*>` de AMD | *(ninguna — usa Mesa nativo)* |
+| **Sin GPU / VM** | `software` | *(omitido)* | *(ninguna)* |
+
+Además, cada `MonitorProfile` acepta un campo opcional `encoder` (`auto` | `nvenc` | `vaapi` | `software`) editable desde el diálogo de configuración del monitor, permitiendo forzar VA-API en la iGPU o NVENC en portátiles con gráficos híbridos.
+
+---
+
 ## Motor de autoalineación (`kscreen-doctor`)
 
 Cuando varias unidades `virtual-monitor-*.service` arrancan en paralelo al iniciar sesión en el servidor, KWin puede ubicarlas en las mismas coordenadas (produciendo un efecto espejo entre salidas virtuales).

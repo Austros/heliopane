@@ -173,6 +173,99 @@ class TestSystemdBackend(unittest.TestCase):
         self.assertEqual(positions["Virtual-Client2"][0], 3600)
         self.assertTrue(all(x >= 0 and y >= 0 for x, y in positions.values()))
 
+    def test_gpu_auto_detection_nvidia_intel_amd_hybrid_and_software(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ihd = root / "iHD_drv_video.so"
+            ihd.write_text("", encoding="utf-8")
+
+            def make_drm(name: str, nodes: dict[str, str]) -> Path:
+                drm = root / name
+                for node, vendor in nodes.items():
+                    dev = drm / node / "device"
+                    dev.mkdir(parents=True)
+                    (dev / "vendor").write_text(vendor + "\n", encoding="utf-8")
+                return drm
+
+            profile = MonitorProfile(id="t1", name="Test", virtual_name="Test")
+
+            # 1. Pure NVIDIA (even when iHD_drv_video.so exists on system)
+            nv_ctl = root / "nvidiactl"
+            nv_ctl.write_text("", encoding="utf-8")
+            be_nv = SystemdSunshineBackend(
+                user_config_root=root / "cfg_nv",
+                drm_sysfs_dir=make_drm("drm_nv", {"renderD128": "0x10de"}),
+                nvidia_ctl_path=nv_ctl,
+                ihd_driver_path=ihd,
+                run_cmd=FakeRunner(),
+            )
+            conf_nv = be_nv.render_sunshine_conf(profile)
+            unit_nv = be_nv.render_sunshine_unit(profile)
+            self.assertIn("encoder = nvenc", conf_nv)
+            self.assertNotIn("adapter_name =", conf_nv)
+            self.assertNotIn("LIBVA_DRIVER_NAME=iHD", unit_nv)
+
+            # 2. Intel iGPU
+            no_nv = root / "missing_nvidiactl"
+            be_intel = SystemdSunshineBackend(
+                user_config_root=root / "cfg_intel",
+                drm_sysfs_dir=make_drm("drm_intel", {"renderD128": "0x8086"}),
+                nvidia_ctl_path=no_nv,
+                ihd_driver_path=ihd,
+                run_cmd=FakeRunner(),
+            )
+            conf_intel = be_intel.render_sunshine_conf(profile)
+            unit_intel = be_intel.render_sunshine_unit(profile)
+            self.assertIn("encoder = vaapi", conf_intel)
+            self.assertIn("adapter_name = /dev/dri/renderD128", conf_intel)
+            self.assertIn("LIBVA_DRIVER_NAME=iHD", unit_intel)
+
+            # 3. AMD GPU (must NOT inject Intel iHD)
+            be_amd = SystemdSunshineBackend(
+                user_config_root=root / "cfg_amd",
+                drm_sysfs_dir=make_drm("drm_amd", {"renderD128": "0x1002"}),
+                nvidia_ctl_path=no_nv,
+                ihd_driver_path=ihd,
+                run_cmd=FakeRunner(),
+            )
+            conf_amd = be_amd.render_sunshine_conf(profile)
+            unit_amd = be_amd.render_sunshine_unit(profile)
+            self.assertIn("encoder = vaapi", conf_amd)
+            self.assertIn("adapter_name = /dev/dri/renderD128", conf_amd)
+            self.assertNotIn("LIBVA_DRIVER_NAME=iHD", unit_amd)
+
+            # 4. Hybrid Intel + NVIDIA: auto -> nvenc; explicit vaapi -> Intel renderD128 + iHD
+            be_hybrid = SystemdSunshineBackend(
+                user_config_root=root / "cfg_hybrid",
+                drm_sysfs_dir=make_drm(
+                    "drm_hybrid", {"renderD128": "0x8086", "renderD129": "0x10de"}
+                ),
+                nvidia_ctl_path=nv_ctl,
+                ihd_driver_path=ihd,
+                run_cmd=FakeRunner(),
+            )
+            self.assertIn("encoder = nvenc", be_hybrid.render_sunshine_conf(profile))
+            vaapi_override = MonitorProfile(
+                id="t2", name="Test VAAPI", virtual_name="Test2", encoder="vaapi"
+            )
+            conf_hyb_vaapi = be_hybrid.render_sunshine_conf(vaapi_override)
+            unit_hyb_vaapi = be_hybrid.render_sunshine_unit(vaapi_override)
+            self.assertIn("encoder = vaapi", conf_hyb_vaapi)
+            self.assertIn("adapter_name = /dev/dri/renderD128", conf_hyb_vaapi)
+            self.assertIn("LIBVA_DRIVER_NAME=iHD", unit_hyb_vaapi)
+
+            # 5. No GPU / VM -> software fallback
+            be_sw = SystemdSunshineBackend(
+                user_config_root=root / "cfg_sw",
+                drm_sysfs_dir=root / "missing_drm",
+                nvidia_ctl_path=no_nv,
+                ihd_driver_path=ihd,
+                run_cmd=FakeRunner(),
+            )
+            conf_sw = be_sw.render_sunshine_conf(profile)
+            self.assertIn("encoder = software", conf_sw)
+            self.assertNotIn("adapter_name =", conf_sw)
+
 
 if __name__ == "__main__":
     unittest.main()

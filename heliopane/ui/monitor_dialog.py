@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..models import (
+    ENCODER_CHOICES,
     MonitorProfile,
     POSITION_CHOICES,
     RESOLUTION_PRESETS,
@@ -145,6 +146,11 @@ class MonitorDialog(QDialog):
         self.vnc_port_spin.setRange(1025, 65500)
         adv_form.addRow("Puerto interno krfb:", self.vnc_port_spin)
 
+        self.encoder_combo = QComboBox()
+        for code, label in ENCODER_CHOICES:
+            self.encoder_combo.addItem(label, code)
+        adv_form.addRow("Encoder de vídeo:", self.encoder_combo)
+
         layout.addWidget(adv_group)
 
         # --- Error message ---
@@ -181,6 +187,7 @@ class MonitorDialog(QDialog):
             self.sunshine_port_spin.setValue(p.sunshine_port)
             self.vnc_port_spin.setValue(p.vnc_port)
             self._select_position(p.position)
+            self._select_encoder(p.encoder)
             self._select_matching_preset(p.width, p.height)
         else:
             sun_port, vnc_port = allocate_next_ports(self.existing_profiles)
@@ -194,6 +201,7 @@ class MonitorDialog(QDialog):
             self.sunshine_port_spin.setValue(sun_port)
             self.vnc_port_spin.setValue(vnc_port)
             self._select_position("right")
+            self._select_encoder("auto")
             self._select_matching_preset(1920, 1080)
 
         self._update_web_port_hint(self.sunshine_port_spin.value())
@@ -202,6 +210,12 @@ class MonitorDialog(QDialog):
         for i in range(self.position_combo.count()):
             if self.position_combo.itemData(i) == code:
                 self.position_combo.setCurrentIndex(i)
+                return
+
+    def _select_encoder(self, code: str) -> None:
+        for i in range(self.encoder_combo.count()):
+            if self.encoder_combo.itemData(i) == code:
+                self.encoder_combo.setCurrentIndex(i)
                 return
 
     def _select_matching_preset(self, width: int, height: int) -> None:
@@ -265,6 +279,7 @@ class MonitorDialog(QDialog):
             autostart=self.autostart_cb.isChecked(),
             app_name=self.appname_edit.text().strip(),
             position=str(self.position_combo.currentData() or "right"),
+            encoder=str(self.encoder_combo.currentData() or "auto"),
         )
 
     @property

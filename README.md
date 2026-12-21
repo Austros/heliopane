@@ -9,7 +9,7 @@
 
 Orquesta de forma automática:
 - **`krfb-virtualmonitor`** en el servidor (salidas virtuales nativas en KWin sin *dummy plugs* HDMI).
-- **Múltiples instancias aisladas de [Sunshine](https://github.com/LizardByte/Sunshine)** con captura nativa **`KWin ScreenCast`** (sin diálogos emergentes de permisos).
+- **Múltiples instancias aisladas de [Sunshine](https://github.com/SunshineStream/Sunshine)** con captura nativa **`KWin ScreenCast`** (sin diálogos emergentes de permisos).
 - **[Moonlight](https://moonlight-stream.org/)** en cada cliente, con descubrimiento mDNS dual-stack (IPv4 + IPv6) y modo solo H.264 para clientes antiguos.
 
 ![Vista principal de HelioPane](docs/preview.png)
@@ -21,6 +21,7 @@ Orquesta de forma automática:
 - **CRUD completo de salidas virtuales:** crea, edita y elimina perfiles de clientes con presets de resolución (`2560×1440`, `2048×1536`, `2000×1200`, `1920×1080`, `1440×1080`, `1280×960`, etc.) o medidas personalizadas, escala y asignación automática de puertos sin colisiones.
 - **Múltiples clientes simultáneos e independientes:** cada cliente dispone de su propio par de servicios `systemd --user` (`virtual-monitor-<id>.service` + `sunshine-<id>.service`) con carpetas de estado, credenciales y bloques de puertos aislados (`+100` puertos por instancia).
 - **Autoalineación alrededor del servidor (`Izquierda` / `Derecha` / `Arriba` / `Abajo`):** guarda la posición relativa respecto a la pantalla principal del servidor y la aplica automáticamente con `kscreen-doctor` al iniciar sesión o al encender/editar salidas, evitando solapamientos o modo espejo accidental.
+- **Detección automática de GPU y encoder (NVIDIA / Intel / AMD):** detecta automáticamente el hardware gráfico del servidor y configura `nvenc` en NVIDIA, `vaapi` (+ `iHD` si aplica) en Intel, `vaapi` nativo en AMD o `software` (CPU) como respaldo, con selector opcional por perfil (`Automático`, `NVENC`, `VA-API`, `Software`) para portátiles híbridos o pruebas.
 - **Compatibilidad con clientes antiguos:** interruptor *Modo cliente antiguo (solo H.264)* que desactiva HEVC y AV1 (`hevc_mode = 1`, `av1_mode = 1`), ideal para dispositivos con decodificadores legacy (p. ej. Android 5.0+).
 - **Control total desde GUI o bandeja del sistema:**
   - Activar, detener y reiniciar monitores de forma individual o global.
@@ -54,6 +55,16 @@ En **Fedora KDE Plasma 6** (o distribuciones equivalentes con KDE Plasma 6 Wayla
    - **Opción B — Paquete del sistema:** instala Sunshine desde COPR (`lizardbyte/stable` o `lizardbyte/beta` en Fedora) o AUR en Arch.
 
 3. **Firewall del servidor:** permite los rangos de puertos TCP/UDP usados por Sunshine (en Fedora Workstation/KDE la zona `FedoraWorkstation` ya abre `1025-65535/tcp` y `1025-65535/udp` por defecto).
+
+4. **Soporte de GPU y aceleración por hardware (NVIDIA / Intel / AMD):**
+   HelioPane detecta automáticamente tu GPU al generar `sunshine.conf` y las unidades `systemd --user` (sin necesidad de editar archivos a mano):
+   | GPU en el servidor | Encoder automático | Notas / requisitos |
+   | --- | --- | --- |
+   | **NVIDIA** (driver propietario `/dev/nvidiactl`) | `nvenc` (`h264_nvenc` / `hevc_nvenc`) | Usa DMA-BUF/CUDA directamente y evita forzar `LIBVA_DRIVER_NAME=iHD` (que rompe NVIDIA). Requiere driver propietario NVIDIA (ej. `akmod-nvidia` en Fedora). |
+   | **Intel** (iGPU `0x8086`) | `vaapi` (+ `LIBVA_DRIVER_NAME=iHD`) | Usa el nodo `/dev/dri/renderD*` de Intel. En Fedora, para H.264 por hardware sustituye el driver libre por el de RPM Fusion (`intel-media-driver`). |
+   | **AMD** (GPU `0x1002`) | `vaapi` (Mesa RadeonSI) | Usa el nodo `/dev/dri/renderD*` de AMD sin inyectar `iHD`. |
+   | **Híbrido (Intel/AMD + NVIDIA)** | `nvenc` por defecto | Si prefieres codificar con la iGPU para ahorrar batería, puedes elegir **VA-API** en *Opciones avanzadas → Encoder de vídeo* al crear o editar un monitor. |
+   | **Sin GPU / VM** | `software` (`libx264`) | Respaldo automático por CPU. |
 
 ---
 
@@ -150,11 +161,14 @@ python3 -m unittest discover -s tests -v
 ## Solución de problemas
 
 - **Los clientes muestran el servidor como «Desconectado» en redes con IPv6:** el backend escribe automáticamente `address_family = both` en `sunshine.conf` para escuchar en IPv4 e IPv6 simultáneamente (evitando rechazos cuando Avahi anuncia la dirección IPv6).
-- **Aceleración por hardware Intel VA-API en Fedora:** el paquete libre `libva-intel-media-driver` de Fedora no incluye perfiles H.264 por hardware (Sunshine usará `libx264` automáticamente). Con RPM Fusion nonfree puedes activar VA-API por GPU:
-  ```bash
-  sudo dnf swap libva-intel-media-driver intel-media-driver --allowerasing
-  heliopane-ctl restart
-  ```
+- **Aceleración por hardware NVIDIA vs Intel/AMD:**
+  - En **NVIDIA** (driver propietario), HelioPane selecciona `encoder = nvenc` automáticamente y omite `LIBVA_DRIVER_NAME=iHD` (aunque el paquete Intel `iHD_drv_video.so` esté instalado en el sistema). Puedes comprobar el encoder detectado con `heliopane-ctl status`.
+  - En **Intel** bajo Fedora, el paquete libre `libva-intel-media-driver` no incluye perfiles H.264 por hardware (Sunshine usará `libx264` automáticamente). Con RPM Fusion nonfree puedes activar VA-API por GPU:
+    ```bash
+    sudo dnf swap libva-intel-media-driver intel-media-driver --allowerasing
+    heliopane-ctl restart
+    ```
+  - En **equipos híbridos (Intel/AMD + NVIDIA)** puedes cambiar entre `Automático`, `NVIDIA NVENC`, `VA-API` o `Software` por monitor desde *Editar monitor → Opciones avanzadas → Encoder de vídeo*.
 - **Olvidaste la contraseña del Panel Web:** pulsa **Reset clave** en la tarjeta correspondiente y recarga la pestaña del panel web.
 
 ---

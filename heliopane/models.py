@@ -23,6 +23,14 @@ POSITION_CHOICES: list[tuple[str, str]] = [
 ]
 VALID_POSITIONS = {code for code, _ in POSITION_CHOICES}
 
+ENCODER_CHOICES: list[tuple[str, str]] = [
+    ("auto", "Automático (NVIDIA NVENC / Intel-AMD VA-API)"),
+    ("nvenc", "NVIDIA NVENC (GPU NVIDIA)"),
+    ("vaapi", "VA-API (GPU Intel / AMD)"),
+    ("software", "Software (CPU libx264)"),
+]
+VALID_ENCODERS = {code for code, _ in ENCODER_CHOICES}
+
 RESOLUTION_PRESETS: list[tuple[str, int, int]] = [
     ("2560×1440 (16:9 QHD)", 2560, 1440),
     ("2048×1536 (4:3 Alta densidad)", 2048, 1536),
@@ -70,6 +78,7 @@ class MonitorProfile:
     autostart: bool = True
     app_name: str = ""
     position: str = "right"
+    encoder: str = "auto"
 
     def __post_init__(self) -> None:
         self.id = self.id.strip().lower()
@@ -77,6 +86,9 @@ class MonitorProfile:
         self.virtual_name = self.virtual_name.strip()
         if self.position not in VALID_POSITIONS:
             self.position = "right"
+        self.encoder = self.encoder.strip().lower()
+        if self.encoder not in VALID_ENCODERS:
+            self.encoder = "auto"
         if not self.vnc_password:
             self.vnc_password = generate_password()
         if not self.app_name:
@@ -138,6 +150,7 @@ class MonitorProfile:
             autostart=bool(data.get("autostart", True)),
             app_name=str(data.get("app_name", "")),
             position=str(data.get("position", "right")),
+            encoder=str(data.get("encoder", "auto")),
         )
 
 

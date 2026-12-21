@@ -62,12 +62,17 @@ def main(argv: list[str] | None = None) -> int:
         ips = backend.get_local_ips()
         ip = ips[0] if ips else "127.0.0.1"
         host_local = backend.get_hostname_local()
-        print(f"Servidor mDNS: {host_local} (IP actual: {ip})")
+        gpu = backend.resolve_gpu_encoder("auto")
+        print(
+            f"Servidor mDNS: {host_local} (IP actual: {ip}) | "
+            f"GPU/Encoder: {gpu.vendor} → {gpu.encoder}"
+        )
         for p in profiles:
             st = statuses[p.id]
             auto = "autostart:ON" if st.is_enabled else "autostart:OFF"
+            eff_gpu = backend.resolve_gpu_encoder(p.encoder)
             print(
-                f"• {p.name} ({p.output_name}, {p.resolution_str}, pos={p.position}) — "
+                f"• {p.name} ({p.output_name}, {p.resolution_str}, pos={p.position}, enc={eff_gpu.encoder}) — "
                 f"{st.summary_label} [vm={st.vm_state}, sunshine={st.sunshine_state}, {auto}] — "
                 f"Moonlight: {p.moonlight_address(ip)} | Web: {p.web_ui_url}"
             )

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,21 @@ from .models import MonitorProfile, MonitorStatus
 
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
 
+PCI_VENDOR_NVIDIA = "0x10de"
+PCI_VENDOR_INTEL = "0x8086"
+PCI_VENDOR_AMD = "0x1002"
+
 CommandRunner = Callable[[list[str]], subprocess.CompletedProcess[str]]
+
+
+@dataclass(frozen=True)
+class GpuEncoderConfig:
+    """Resolved hardware/software encoder configuration for Sunshine."""
+
+    vendor: str  # "nvidia", "intel", "amd", "unknown"
+    encoder: str  # "nvenc", "vaapi", "software"
+    adapter_name: str | None = None
+    use_intel_ihd: bool = False
 
 
 def _default_run_cmd(cmd: list[str]) -> subprocess.CompletedProcess[str]:
@@ -42,12 +57,18 @@ class SystemdSunshineBackend:
         sunshine_apprun: Path | None = None,
         sunshine_bin: Path | None = None,
         run_cmd: CommandRunner | None = None,
+        drm_sysfs_dir: Path | None = None,
+        nvidia_ctl_path: Path | None = None,
+        ihd_driver_path: Path | None = None,
     ) -> None:
         home = Path.home()
         self.user_config_root = user_config_root or (home / ".config")
         self.systemd_dir = systemd_dir or (self.user_config_root / "systemd" / "user")
         self.applications_dir = applications_dir or (home / ".local" / "share" / "applications")
         self.autostart_dir = autostart_dir or (self.user_config_root / "autostart")
+        self.drm_sysfs_dir = drm_sysfs_dir or Path("/sys/class/drm")
+        self.nvidia_ctl_path = nvidia_ctl_path or Path("/dev/nvidiactl")
+        self.ihd_driver_path = ihd_driver_path or Path("/usr/lib64/dri/iHD_drv_video.so")
 
         default_apprun = home / ".local" / "share" / "sunshine" / "squashfs-root" / "AppRun"
         default_appimage_bin = (
@@ -74,16 +95,93 @@ class SystemdSunshineBackend:
 
         self.run_cmd: CommandRunner = run_cmd or _default_run_cmd
 
+    # --- GPU & encoder detection ---
+
+    def _scan_drm_render_nodes(self) -> list[tuple[str, str]]:
+        """Return sorted [(render_node_name, pci_vendor_hex)] from DRM sysfs."""
+        nodes: list[tuple[str, str]] = []
+        if not self.drm_sysfs_dir.exists():
+            return nodes
+        for entry in sorted(self.drm_sysfs_dir.glob("renderD*")):
+            vendor_file = entry / "device" / "vendor"
+            if not vendor_file.exists():
+                continue
+            try:
+                vendor = vendor_file.read_text(encoding="utf-8").strip().lower()
+            except OSError:
+                continue
+            nodes.append((entry.name, vendor))
+        return nodes
+
+    def resolve_gpu_encoder(self, requested: str = "auto") -> GpuEncoderConfig:
+        """Detect host GPU and resolve the optimal Sunshine encoder & VA-API settings."""
+        req = (requested or "auto").strip().lower()
+        nodes = self._scan_drm_render_nodes()
+        intel_node = next((n for n, v in nodes if v == PCI_VENDOR_INTEL), None)
+        amd_node = next((n for n, v in nodes if v == PCI_VENDOR_AMD), None)
+        has_nvidia = self.nvidia_ctl_path.exists() or any(
+            v == PCI_VENDOR_NVIDIA for _, v in nodes
+        )
+        has_ihd = self.ihd_driver_path.exists()
+
+        if req == "nvenc":
+            return GpuEncoderConfig(vendor="nvidia", encoder="nvenc")
+
+        if req == "software":
+            return GpuEncoderConfig(vendor="cpu", encoder="software")
+
+        if req == "vaapi":
+            if intel_node:
+                return GpuEncoderConfig(
+                    vendor="intel",
+                    encoder="vaapi",
+                    adapter_name=f"/dev/dri/{intel_node}",
+                    use_intel_ihd=has_ihd,
+                )
+            if amd_node:
+                return GpuEncoderConfig(
+                    vendor="amd",
+                    encoder="vaapi",
+                    adapter_name=f"/dev/dri/{amd_node}",
+                    use_intel_ihd=False,
+                )
+            return GpuEncoderConfig(
+                vendor="unknown",
+                encoder="vaapi",
+                adapter_name="/dev/dri/renderD128",
+                use_intel_ihd=False,
+            )
+
+        # Auto-detection order: NVIDIA NVENC -> Intel VA-API -> AMD VA-API -> Software
+        if has_nvidia and self.nvidia_ctl_path.exists():
+            return GpuEncoderConfig(vendor="nvidia", encoder="nvenc")
+        if intel_node:
+            return GpuEncoderConfig(
+                vendor="intel",
+                encoder="vaapi",
+                adapter_name=f"/dev/dri/{intel_node}",
+                use_intel_ihd=has_ihd,
+            )
+        if amd_node:
+            return GpuEncoderConfig(
+                vendor="amd",
+                encoder="vaapi",
+                adapter_name=f"/dev/dri/{amd_node}",
+                use_intel_ihd=False,
+            )
+        return GpuEncoderConfig(vendor="unknown", encoder="software")
+
     # --- Rendering helpers ---
 
     def render_sunshine_conf(self, profile: MonitorProfile) -> str:
         cfg_dir = profile.config_dir(self.user_config_root)
+        gpu = self.resolve_gpu_encoder(profile.encoder)
         lines = [
             f"sunshine_name = {profile.sunshine_name}",
             f"port = {profile.sunshine_port}",
             "address_family = both",
             "capture = kwin",
-            "encoder = vaapi",
+            f"encoder = {gpu.encoder}",
             f"output_name = {profile.output_name}",
         ]
         if profile.legacy_h264_only:
@@ -95,9 +193,10 @@ class SystemdSunshineBackend:
                 f"file_apps = {cfg_dir / 'apps.json'}",
                 f"log_path = {cfg_dir / 'sunshine.log'}",
                 "min_log_level = info",
-                "adapter_name = /dev/dri/renderD128",
             ]
         )
+        if gpu.adapter_name:
+            lines.append(f"adapter_name = {gpu.adapter_name}")
         return "\n".join(lines) + "\n"
 
     def render_apps_json(self, profile: MonitorProfile) -> str:
@@ -135,8 +234,9 @@ class SystemdSunshineBackend:
 
     def render_sunshine_unit(self, profile: MonitorProfile) -> str:
         cfg_file = profile.config_dir(self.user_config_root) / "sunshine.conf"
+        gpu = self.resolve_gpu_encoder(profile.encoder)
         vaapi_env = ""
-        if Path("/usr/lib64/dri/iHD_drv_video.so").exists():
+        if gpu.use_intel_ihd:
             vaapi_env = (
                 "Environment=LIBVA_DRIVERS_PATH=/usr/lib64/dri\n"
                 "Environment=LIBVA_DRIVER_NAME=iHD\n"
